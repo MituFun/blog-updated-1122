@@ -812,7 +812,14 @@ button, input { font: inherit; }
     .landing-title { font-size: clamp(48px, 11.8vw, 84px); }
     .landing-subtitle { margin-block: 20px 25px; }
     .hero-frame { aspect-ratio: 1.45; }
-    .landing-home { row-gap: 0; padding-block-end: 20px; }
+    .landing-home {
+        grid-template-rows: auto 1fr auto;
+        min-height: 100svh;
+        row-gap: 0;
+        padding-block-end: clamp(8px, 1.2svh, 16px);
+    }
+
+    .landing-home.landing-no-banner { grid-template-rows: 1fr auto; }
     .landing-home .hero { margin-block-start: 30px; }
     .landing-home .hero-frame { max-height: max(120px, calc(100svh - 534px)); }
     .landing-scroll-cue { position: static; justify-self: center; translate: none; margin-block-start: 12px; }

@@ -83,16 +83,13 @@ document.addEventListener("load", (event) => {
 showLoadedHero();
 
 let scrollCue = document.querySelector(".landing-scroll-cue");
-let previousScrollY = Math.max(0, window.scrollY);
 
-window.addEventListener("scroll", () => {
-	const scrollY = Math.max(0, window.scrollY);
-	if (scrollCue && scrollY > previousScrollY) {
-		scrollCue.classList.add("is-dismissed");
-		scrollCue = null;
-	}
-	previousScrollY = scrollY;
-}, { passive: true });
+function updateScrollCue() {
+	scrollCue?.classList.toggle("is-dismissed", window.scrollY > 0);
+}
+
+window.addEventListener("scroll", updateScrollCue, { passive: true });
+updateScrollCue();
 
 function focusArticle() {
 	const article = document.querySelector(".reading-article");
@@ -118,7 +115,7 @@ if (location.hash) focusArticle();
 document.addEventListener("astro:page-load", () => {
 	showLoadedHero();
 	scrollCue = document.querySelector(".landing-scroll-cue");
-	previousScrollY = Math.max(0, window.scrollY);
+	updateScrollCue();
 });
 document.addEventListener("swup:content:focus", focusArticle);
 </script>
