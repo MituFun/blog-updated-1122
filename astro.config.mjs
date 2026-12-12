@@ -22,7 +22,6 @@ import { GithubCardComponent } from "./src/plugins/rehype-component-github-card.
 import { parseDirectiveNode } from "./src/plugins/remark-directive-rehype.js";
 import { remarkExcerpt } from "./src/plugins/remark-excerpt.js";
 import { remarkReadingTime } from "./src/plugins/remark-reading-time.mjs";
-import { pluginCustomCopyButton } from "./src/plugins/expressive-code/custom-copy-button.js";
 
 // https://astro.build/config
 export default defineConfig({
@@ -35,11 +34,9 @@ export default defineConfig({
 		}),
 		swup({
 			theme: false,
-			animationClass: "transition-swup-", // see https://swup.js.org/options/#animationselector
-			// the default value `transition-` cause transition delay
-			// when the Tailwind class `transition-all` is used
-			containers: ["main", "#toc"],
-			smoothScrolling: true,
+			containers: ["#site-view"],
+			animationClass: false,
+			smoothScrolling: false,
 			cache: true,
 			preload: true,
 			accessibility: true,
@@ -61,7 +58,6 @@ export default defineConfig({
 				pluginCollapsibleSections(),
 				pluginLineNumbers(),
 				pluginLanguageBadge(),
-				pluginCustomCopyButton()
 			],
 			defaultProps: {
 				wrap: true,
@@ -73,8 +69,8 @@ export default defineConfig({
 			},
 			styleOverrides: {
 				codeBackground: "var(--codeblock-bg)",
-				borderRadius: "0.75rem",
-				borderColor: "none",
+				borderRadius: "2px",
+				borderColor: "var(--rule)",
 				codeFontSize: "0.875rem",
 				codeFontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
 				codeLineHeight: "1.5rem",
@@ -87,7 +83,12 @@ export default defineConfig({
 					editorActiveTabIndicatorBottomColor: "var(--primary)",
 					editorActiveTabIndicatorTopColor: "none",
 					editorTabBarBorderBottomColor: "var(--codeblock-topbar-bg)",
-					terminalTitlebarBorderBottomColor: "none"
+					terminalTitlebarBorderBottomColor: "none",
+					inlineButtonForeground: "var(--accent)",
+					inlineButtonBorder: "var(--rule)",
+					inlineButtonBorderOpacity: "1",
+					tooltipSuccessBackground: "var(--accent)",
+					tooltipSuccessForeground: "var(--paper)",
 				},
 				textMarkers: {
 					delHue: 0,
@@ -96,7 +97,7 @@ export default defineConfig({
 				}
 			},
 			frames: {
-				showCopyToClipboardButton: false,
+				removeCommentsWhenCopyingTerminalFrames: false,
 			}
 		}),
         svelte(),

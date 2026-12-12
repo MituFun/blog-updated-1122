@@ -1,0 +1,25 @@
+---
+import { siteConfig } from "../config";
+import ImageWrapper from "./misc/ImageWrapper.astro";
+
+const { banner } = siteConfig;
+---
+
+{banner.enable && (
+    <figure class="hero">
+        <ImageWrapper
+            class="hero-frame"
+            src={banner.src}
+            alt="一位戴着尖帽的少女站在街角，鸟儿从她身旁飞过"
+            position={`68% ${banner.position}`}
+            priority
+        />
+        {banner.credit.enable && (
+            <figcaption class="hero-note">
+                {banner.credit.url ? (
+                    <a href={banner.credit.url} class="secondary-link" target="_blank" rel="noopener">{banner.credit.text}</a>
+                ) : banner.credit.text}
+            </figcaption>
+        )}
+    </figure>
+)}

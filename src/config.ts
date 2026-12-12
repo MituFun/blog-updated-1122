@@ -47,12 +47,12 @@ export const navBarConfig: NavBarConfig = {
 		{
 			name: "MituFun",
 			url: "https://www.mitufun.top", // Internal links should not include the base path, as it is automatically added
-			external: true, // Show an external link icon and will open in a new tab
+			external: true,
 		},
 		{
 			name: "Yuxin Craft",
 			url: "https://yuxincraft.mitufun.top", // Internal links should not include the base path, as it is automatically added
-			external: true, // Show an external link icon and will open in a new tab
+			external: true,
 		},
 	],
 };
@@ -82,5 +82,5 @@ export const licenseConfig: LicenseConfig = {
 };
 
 export const expressiveCodeConfig: ExpressiveCodeConfig = {
-	theme: "github-dark",
+	theme: "github-light",
 };
