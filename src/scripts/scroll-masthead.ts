@@ -285,30 +285,39 @@ function enableHomeReturn() {
 
 	const approachDuration = 300;
 	let frame = 0;
-	let departure: Animation[] = [];
-	const cancelReturn = () => cancelAnimationFrame(frame);
-	const clearDeparture = () => {
-		for (const animation of departure) animation.cancel();
-		departure = [];
+	let article: {
+		layout: HTMLElement;
+		offset: number;
+		stickyColumns: { column: HTMLElement; offset: number }[];
+	} | undefined;
+	let restoreList: (() => void) | undefined;
+
+	const cancelReturn = () => {
+		cancelAnimationFrame(frame);
+		restoreList?.();
+		restoreList = undefined;
+		article = undefined;
 	};
 	swup.hooks.on("visit:start", cancelReturn);
 	swup.hooks.on("visit:abort", cancelReturn);
-	swup.hooks.on("visit:abort", clearDeparture);
-	swup.hooks.on("content:replace", clearDeparture);
 
-	swup.hooks.before("content:replace", async (visit) => {
+	swup.hooks.before("content:replace", (visit) => {
 		if (visit.history.popstate || !visit.trigger.el?.matches("[data-home-return]") ||
-			!visit.to.document?.querySelector(".landing-home") ||
-			!document.querySelector(".reading-article")) return;
+			!visit.to.document?.querySelector(".landing-home")) return;
 
-		const distance = document.documentElement.clientHeight;
-		departure = Array.from(document.querySelectorAll("#site-view > :is(main, .site-footer)"), (element) =>
-			element.animate(
-				[{ translate: "0 0" }, { translate: `0 ${distance}px` }],
-				{ duration: approachDuration, easing: "ease-in-out", fill: "forwards" },
-			),
-		);
-		await Promise.allSettled(departure.map((animation) => animation.finished));
+		const layout = document.querySelector<HTMLElement>(".reading-slot > .reading-layout:has(.reading-article)");
+		const header = document.querySelector<HTMLElement>(".masthead");
+		if (!layout || !header) return;
+
+		const top = layout.getBoundingClientRect().top;
+		const gridTop = top + parseFloat(getComputedStyle(layout).paddingTop);
+		const stickyColumns: NonNullable<typeof article>["stickyColumns"] = [];
+		for (const column of layout.querySelectorAll<HTMLElement>(":scope > :is(.reading-aside, #toc-inner-wrapper)")) {
+			if (getComputedStyle(column).position === "sticky") {
+				stickyColumns.push({ column, offset: column.getBoundingClientRect().top - gridTop });
+			}
+		}
+		article = { layout, offset: top - header.getBoundingClientRect().bottom, stickyColumns };
 	}, { priority: -1 });
 
 	swup.hooks.replace("scroll:top", (visit, args, original) => {
@@ -317,11 +326,37 @@ function enableHomeReturn() {
 			return original?.(visit, args) ?? false;
 		}
 
-		cancelReturn();
+		cancelAnimationFrame(frame);
 		const distance = dockingDistance(landing);
 		if (!disconnect) {
-			// Start the real homepage in the same docked state reached by scrolling its list.
-			window.scrollTo({ top: distance, behavior: "instant" });
+			const slot = landing.parentElement?.querySelector<HTMLElement>(".reading-slot");
+			const list = slot?.querySelector<HTMLElement>(":scope > .reading-layout");
+			const header = document.querySelector<HTMLElement>(".masthead-home");
+			let position = distance;
+
+			if (article && slot && list && header) {
+				const panel = document.createElement("div");
+				panel.className = "returning-article";
+				panel.inert = true;
+				// Carry the visible portion and its sticky columns down with the reading slot.
+				article.layout.style.translate = `0 ${article.offset}px`;
+				for (const { column, offset } of article.stickyColumns) {
+					column.style.position = "relative";
+					column.style.top = `${offset}px`;
+				}
+				panel.append(article.layout);
+				list.inert = true;
+				slot.append(panel);
+
+				// Align the retained article with the bottom of the docked header.
+				position = slot.getBoundingClientRect().top + window.scrollY - header.offsetHeight;
+				restoreList = () => {
+					panel.remove();
+					list.inert = false;
+				};
+			}
+			article = undefined;
+			window.scrollTo({ top: position, behavior: "instant" });
 			disconnect = mountHeader();
 		}
 
@@ -332,7 +367,10 @@ function enableHomeReturn() {
 		const start = performance.now();
 
 		const step = (now: number) => {
-			if (!landing.isConnected) return;
+			if (!landing.isConnected) {
+				cancelReturn();
+				return;
+			}
 			const elapsed = Math.max(0, now - start);
 			if (elapsed < listScrollDuration) {
 				const progress = ease(elapsed / listScrollDuration);
@@ -342,6 +380,7 @@ function enableHomeReturn() {
 				window.scrollTo({ top: dockedPosition * (1 - ease(progress)), behavior: "instant" });
 			}
 			if (elapsed < listScrollDuration + unfoldDuration) frame = requestAnimationFrame(step);
+			else cancelReturn();
 		};
 
 		frame = requestAnimationFrame(step);

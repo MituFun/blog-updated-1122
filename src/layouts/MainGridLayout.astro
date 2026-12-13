@@ -51,20 +51,22 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
                 </section>
             )}
             {!errorPage && (
-                <div class:list={["reading-layout", { "reading-layout-toc": hasToc }]}>
-                    <div class="reading-content" id={home ? "posts" : undefined}>
-                        <slot />
+                <div class="reading-slot">
+                    <div class:list={["reading-layout", { "reading-layout-toc": hasToc }]}>
+                        <div class="reading-content" id={home ? "posts" : undefined}>
+                            <slot />
+                        </div>
+                        {hasToc && (
+                            <nav aria-label="文章目录" id="toc-inner-wrapper">
+                                <TOC headings={headings} />
+                            </nav>
+                        )}
+                        <aside class="reading-aside" data-swup-persist={home ? undefined : "reading-sidebar"}>
+                            <div class="reading-profile-slot">{!home && <Profile />}</div>
+                            <Categories />
+                            <Tags />
+                        </aside>
                     </div>
-                    {hasToc && (
-                        <nav aria-label="文章目录" id="toc-inner-wrapper">
-                            <TOC headings={headings} />
-                        </nav>
-                    )}
-                    <aside class="reading-aside" data-swup-persist={home ? undefined : "reading-sidebar"}>
-                        <div class="reading-profile-slot">{!home && <Profile />}</div>
-                        <Categories />
-                        <Tags />
-                    </aside>
                 </div>
             )}
         </main>

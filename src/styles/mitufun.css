@@ -414,7 +414,24 @@ button, input { font: inherit; }
     padding-block: var(--reading-padding);
 }
 
-.landing + .reading-layout { padding-top: 0; }
+.landing + .reading-slot > .reading-layout { padding-top: 0; }
+
+.reading-slot { position: relative; }
+
+.reading-slot:has(> .returning-article) > .reading-layout { visibility: hidden; }
+
+.landing-home:not([data-masthead-docked]) + .reading-slot .returning-article .blog-profile {
+    visibility: hidden;
+}
+
+.returning-article {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    isolation: isolate;
+    pointer-events: none;
+}
+
 .reading-content, .reading-aside { min-width: 0; }
 .reading-aside {
     position: sticky;
