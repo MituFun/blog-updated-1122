@@ -283,10 +283,33 @@ function enableHomeReturn() {
 	const swup = window.swup;
 	if (!swup) return;
 
+	const approachDuration = 300;
 	let frame = 0;
+	let departure: Animation[] = [];
 	const cancelReturn = () => cancelAnimationFrame(frame);
+	const clearDeparture = () => {
+		for (const animation of departure) animation.cancel();
+		departure = [];
+	};
 	swup.hooks.on("visit:start", cancelReturn);
 	swup.hooks.on("visit:abort", cancelReturn);
+	swup.hooks.on("visit:abort", clearDeparture);
+	swup.hooks.on("content:replace", clearDeparture);
+
+	swup.hooks.before("content:replace", async (visit) => {
+		if (visit.history.popstate || !visit.trigger.el?.matches("[data-home-return]") ||
+			!visit.to.document?.querySelector(".landing-home") ||
+			!document.querySelector(".reading-article")) return;
+
+		const distance = document.documentElement.clientHeight;
+		departure = Array.from(document.querySelectorAll("#site-view > :is(main, .site-footer)"), (element) =>
+			element.animate(
+				[{ translate: "0 0" }, { translate: `0 ${distance}px` }],
+				{ duration: approachDuration, easing: "ease-in-out", fill: "forwards" },
+			),
+		);
+		await Promise.allSettled(departure.map((animation) => animation.finished));
+	}, { priority: -1 });
 
 	swup.hooks.replace("scroll:top", (visit, args, original) => {
 		const landing = document.querySelector<HTMLElement>(".landing-home");
@@ -304,7 +327,7 @@ function enableHomeReturn() {
 
 		const from = Math.max(0, window.scrollY);
 		const dockedPosition = Math.min(from, distance);
-		const listScrollDuration = from > distance ? 300 : 0;
+		const listScrollDuration = from > distance ? approachDuration : 0;
 		const unfoldDuration = 900;
 		const start = performance.now();
 
