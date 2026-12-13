@@ -50,11 +50,13 @@ class TableOfContents extends HTMLElement {
         if (this.frame) return;
         this.frame = requestAnimationFrame(() => {
             this.frame = 0;
-            const visible = this.entries.findLast(({ heading }) => heading.getBoundingClientRect().top <= 52);
+            const scrollPadding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
+            const activeLine = scrollPadding + 52;
+            const visible = this.entries.findLast(({ heading }) => heading.getBoundingClientRect().top <= activeLine);
             const target = this.entries.find(({ link, heading }) => {
                 if (link.hash !== location.hash) return false;
                 const top = heading.getBoundingClientRect().top;
-                return top > 52 && top < window.innerHeight / 2;
+                return top > activeLine && top < window.innerHeight / 2;
             });
             const active = (target ?? visible)?.link;
             if (active === this.current) return;

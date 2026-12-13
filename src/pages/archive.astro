@@ -9,7 +9,7 @@ const title = i18n(I18nKey.archive);
 const sortedPostsList = await getSortedPostsList();
 ---
 
-<MainGridLayout title={title} wide>
+<MainGridLayout title={title}>
     <header class="archive-header"><h1>{title}</h1></header>
     <ArchivePanel sortedPosts={sortedPostsList} client:load />
 </MainGridLayout>

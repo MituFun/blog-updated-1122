@@ -1,0 +1,7 @@
+---
+import { siteConfig } from "../config";
+---
+
+{siteConfig.title.split(/(\s+)/).map((part) =>
+    /^\s+$/.test(part) ? part : <span class="site-title-part">{part}</span>,
+)}

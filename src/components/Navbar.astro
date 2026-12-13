@@ -1,30 +1,41 @@
 ---
-import { navBarConfig, siteConfig } from "../config";
+import { Icon } from "astro-icon/components";
+import { navBarConfig } from "../config";
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
 import { LinkPresets } from "../constants/link-presets";
 import { pathsEqual, url } from "../utils/url-utils";
 import Search from "./Search.svelte";
+import SiteTitle from "./SiteTitle.astro";
 
 interface Props {
 	landing?: boolean;
+	searchPlaceholder?: boolean;
 }
 
-const { landing = false } = Astro.props;
+const { landing = false, searchPlaceholder = false } = Astro.props;
 const links = navBarConfig.links.map((item) =>
 	typeof item === "number" ? LinkPresets[item] : item,
 );
 ---
 
-<div class:list={["site-nav", { "site-nav-landing": landing }]}>
-    {!landing && <a class="site-name secondary-link" href={url("/")}>{siteConfig.title}</a>}
+<div class:list={["site-nav", { "site-nav-landing": landing }]}
+    data-swup-persist={landing || searchPlaceholder ? undefined : "site-navigation"}>
+    {!landing && <a class="site-name secondary-link" href={url("/")} data-home-return><SiteTitle /></a>}
     <nav aria-label="主要导航">
         {links.map((link) => {
             const href = link.external ? link.url : url(link.url);
             const current = !link.external && pathsEqual(Astro.url.pathname, href);
             return <a class="primary-link" href={href}
+                data-home-return={!link.external && pathsEqual(href, url("/")) ? "" : undefined}
                 aria-current={current ? "page" : undefined}>「{link.name}」</a>;
         })}
     </nav>
-    <Search label={i18n(I18nKey.search)} client:load />
+    <div class="nav-search-slot">
+        {!searchPlaceholder && (
+            <Search label={i18n(I18nKey.search)} client:load>
+                <Icon name="material-symbols:search" width={18} height={18} />
+            </Search>
+        )}
+    </div>
 </div>

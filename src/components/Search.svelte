@@ -22,10 +22,9 @@ function loadPagefind(): Promise<Pagefind> {
 
 <script lang="ts">
 import type { SearchResult } from "@/global";
-import Icon from "@iconify/svelte";
-import { tick } from "svelte";
+import { tick, type Snippet } from "svelte";
 
-let { label }: { label: string } = $props();
+let { label, children }: { label: string; children: Snippet } = $props();
 let panel: HTMLDetailsElement;
 let trigger: HTMLElement;
 let input: HTMLInputElement;
@@ -77,7 +76,7 @@ function escapeSearch(event: KeyboardEvent) {
 
 <details class="site-search" bind:this={panel} ontoggle={focusInput}>
     <summary bind:this={trigger}>
-        <Icon icon="material-symbols:search" width="18" height="18" />
+        {@render children()}
         <span>{label}</span>
     </summary>
     <div class="search-content">

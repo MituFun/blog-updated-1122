@@ -4,6 +4,7 @@ import Banner from "@components/Banner.astro";
 import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
+import SiteTitle from "@components/SiteTitle.astro";
 import Categories from "@components/widget/Categories.astro";
 import Profile from "@components/widget/Profile.astro";
 import Tags from "@components/widget/Tags.astro";
@@ -19,28 +20,29 @@ interface Props {
 	headings?: MarkdownHeading[];
 	home?: boolean;
 	errorPage?: boolean;
-	wide?: boolean;
 }
 
-const { title, description, lang, setOGTypeArticle, headings = [], home, errorPage, wide } = Astro.props;
+const { title, description, lang, setOGTypeArticle, headings = [], home, errorPage } = Astro.props;
 const hasLanding = home || errorPage;
 const hasToc = siteConfig.toc.enable && headings.length > 0;
 ---
 
 <Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
     <slot slot="head" name="head" />
-    <div id="site-view" class="site-shell">
-        {!home && <header class="masthead"><Navbar /></header>}
+    <div id="site-view" class:list={["site-shell", { "site-shell-error": errorPage }]}>
+        <header class:list={["masthead", { "masthead-home": home }]} inert={home}>
+            <Navbar searchPlaceholder={home} />
+        </header>
         <main id="swup-container" tabindex="-1">
             {hasLanding && (
                 <section class:list={["landing", { "landing-home": home, "landing-no-banner": !siteConfig.banner.enable }]}>
                     <div class="landing-identity">
                         {home ? (
                             <>
-                                <h1 class="landing-title">{siteConfig.title}</h1>
+                                <h1 class="landing-title" tabindex="-1"><SiteTitle /></h1>
                                 <p class="landing-subtitle">{siteConfig.subtitle}</p>
                                 <Navbar landing />
-                                <Profile />
+                                <div class="landing-profile-slot"><Profile /></div>
                             </>
                         ) : <slot name="error" />}
                     </div>
@@ -49,7 +51,7 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
                 </section>
             )}
             {!errorPage && (
-                <div class:list={["reading-layout", { "reading-layout-wide": wide, "reading-layout-toc": hasToc }]}>
+                <div class:list={["reading-layout", { "reading-layout-toc": hasToc }]}>
                     <div class="reading-content" id={home ? "posts" : undefined}>
                         <slot />
                     </div>
@@ -58,8 +60,8 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
                             <TOC headings={headings} />
                         </nav>
                     )}
-                    <aside class="reading-aside">
-                        {!home && <Profile />}
+                    <aside class="reading-aside" data-swup-persist={home ? undefined : "reading-sidebar"}>
+                        <div class="reading-profile-slot">{!home && <Profile />}</div>
                         <Categories />
                         <Tags />
                     </aside>
@@ -70,3 +72,7 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
     </div>
     <BackToTop />
 </Layout>
+
+<script>
+import "../scripts/scroll-masthead";
+</script>

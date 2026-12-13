@@ -14,7 +14,7 @@ export const getStaticPaths = (async ({ paginate }) => {
 const { page } = Astro.props;
 ---
 
-<MainGridLayout home={page.currentPage === 1} wide>
+<MainGridLayout home={page.currentPage === 1}>
     <PostPage page={page} />
     <Pagination page={page} />
 </MainGridLayout>
