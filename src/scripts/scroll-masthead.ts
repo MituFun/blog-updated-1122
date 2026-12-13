@@ -17,7 +17,7 @@ interface Movement {
 
 const ease = (fraction: number) => fraction * fraction * (3 - 2 * fraction);
 const dockingDistance = (landing: HTMLElement) =>
-	Math.max(150, Math.min(360, landing.offsetHeight * 0.42));
+	Math.ceil(Math.max(150, Math.min(360, landing.offsetHeight * 0.42)));
 
 function setScrollPadding(header: HTMLElement) {
 	document.documentElement.style.setProperty("--page-masthead-height", `${header.offsetHeight}px`);
@@ -284,84 +284,9 @@ function enableHomeReturn() {
 	if (!swup) return;
 
 	let frame = 0;
-	let exit: Animation[] = [];
-	let preview: HTMLElement | undefined;
-	const cancelExit = () => {
-		for (const animation of exit) animation.cancel();
-		exit = [];
-		preview?.remove();
-		preview = undefined;
-	};
-
-	swup.hooks.on("visit:start", () => cancelAnimationFrame(frame));
-	swup.hooks.on("visit:abort", cancelExit);
-	swup.hooks.on("content:replace", () => {
-		if (preview) {
-			document.querySelector(".landing-home")?.classList.add("landing-returned");
-			window.scrollTo({ top: 0, behavior: "instant" });
-		}
-		cancelExit();
-	});
-	swup.hooks.before("content:replace", async (visit) => {
-		const incoming = visit.to.document?.querySelector(".landing-home");
-		const masthead = document.querySelector(".masthead");
-		if (visit.history.popstate || !visit.trigger.el?.matches("[data-home-return]") || !incoming || !masthead) return;
-
-		cancelExit();
-		const stage = document.createElement("div");
-		stage.className = "home-return-stage";
-		stage.inert = true;
-		const landing = incoming.cloneNode(true) as HTMLElement;
-		for (const island of landing.querySelectorAll("astro-island")) {
-			const summary = island.querySelector("summary");
-			if (summary) island.replaceWith(summary);
-			else island.remove();
-		}
-		for (const image of landing.querySelectorAll("img")) image.loading = "eager";
-		stage.append(landing);
-		document.body.append(stage);
-		preview = stage;
-		const matches = [
-			[".site-title-part", masthead],
-			["nav a", masthead],
-			["summary", masthead],
-			[".blog-profile", document.querySelector(".reading-aside")],
-		] as const;
-		const movements = matches.flatMap(([selector, parent]) => {
-			const origins = parent?.querySelectorAll(selector);
-			return Array.from(landing.querySelectorAll(selector), (element, index) => {
-				const start = origins?.[index]?.getBoundingClientRect();
-				const end = element.getBoundingClientRect();
-				if (!start || !end.width || !end.height) return null;
-				return { element, transform: `translate(${start.x - end.x}px, ${start.y - end.y}px) scale(${start.width / end.width}, ${start.height / end.height})` };
-			});
-		});
-		const distance = Math.round(Math.min(86, window.innerHeight * 0.11));
-		exit = Array.from(document.querySelectorAll("#site-view > :is(main, .site-footer)"), (element) =>
-			element.animate(
-				[{ translate: "0 0", opacity: 1 }, { translate: `0 ${distance}px`, opacity: 0 }],
-				{ duration: 220, easing: "ease-in", fill: "forwards" },
-			),
-		);
-		await Promise.allSettled(exit.map((animation) => animation.finished));
-		if (preview !== stage) return;
-
-		stage.classList.add("is-visible");
-		const options = { duration: 900, easing: "ease-in-out", fill: "both" } as const;
-		const arriving = movements.flatMap((movement) => {
-			if (!movement) return [];
-			const { element, transform } = movement;
-			return [element.animate(
-				[{ transform, transformOrigin: "top left" }, { transform: "none", transformOrigin: "top left" }],
-				options,
-			)];
-		});
-		for (const element of landing.querySelectorAll(".hero, .landing-subtitle, .landing-scroll-cue")) {
-			arriving.push(element.animate([{ opacity: 0 }, { opacity: 1 }], options));
-		}
-		exit.push(...arriving);
-		await Promise.allSettled(arriving.map((animation) => animation.finished));
-	});
+	const cancelReturn = () => cancelAnimationFrame(frame);
+	swup.hooks.on("visit:start", cancelReturn);
+	swup.hooks.on("visit:abort", cancelReturn);
 
 	swup.hooks.replace("scroll:top", (visit, args, original) => {
 		const landing = document.querySelector<HTMLElement>(".landing-home");
@@ -369,20 +294,31 @@ function enableHomeReturn() {
 			return original?.(visit, args) ?? false;
 		}
 
+		cancelReturn();
+		const distance = dockingDistance(landing);
 		if (!disconnect) {
-			return original?.(visit, args) ?? false;
+			// Start the real homepage in the same docked state reached by scrolling its list.
+			window.scrollTo({ top: distance, behavior: "instant" });
+			disconnect = mountHeader();
 		}
 
-		cancelAnimationFrame(frame);
-		const duration = 900;
-		const from = window.scrollY;
+		const from = Math.max(0, window.scrollY);
+		const dockedPosition = Math.min(from, distance);
+		const listScrollDuration = from > distance ? 300 : 0;
+		const unfoldDuration = 900;
 		const start = performance.now();
 
 		const step = (now: number) => {
 			if (!landing.isConnected) return;
-			const t = Math.max(0, Math.min(1, (now - start) / duration));
-			window.scrollTo({ top: from * (1 - ease(t)), behavior: "instant" });
-			if (t < 1) frame = requestAnimationFrame(step);
+			const elapsed = Math.max(0, now - start);
+			if (elapsed < listScrollDuration) {
+				const progress = ease(elapsed / listScrollDuration);
+				window.scrollTo({ top: from + (dockedPosition - from) * progress, behavior: "instant" });
+			} else {
+				const progress = Math.min(1, (elapsed - listScrollDuration) / unfoldDuration);
+				window.scrollTo({ top: dockedPosition * (1 - ease(progress)), behavior: "instant" });
+			}
+			if (elapsed < listScrollDuration + unfoldDuration) frame = requestAnimationFrame(step);
 		};
 
 		frame = requestAnimationFrame(step);
