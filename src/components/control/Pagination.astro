@@ -42,14 +42,14 @@ if (r === page.lastPage - 2) pages.push(page.lastPage - 1);
 if (r < page.lastPage) pages.push(page.lastPage);
 
 const getPageUrl = (p: number) => {
-	if (p === 1) return "/";
+	if (p === 1) return "/#posts";
 	return `/${p}/`;
 };
 ---
 
 {page.lastPage > 1 && (
     <nav class="pagination" aria-label="分页">
-        {page.url.prev && <a href={page.url.prev} rel="prev" aria-label="Previous Page">
+        {page.url.prev && <a href={page.currentPage === 2 ? url(getPageUrl(1)) : page.url.prev} rel="prev" aria-label="Previous Page">
             <Icon name="material-symbols:chevron-left-rounded" />
         </a>}
         {pages.map((p) => {

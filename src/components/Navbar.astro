@@ -21,7 +21,8 @@ const links = navBarConfig.links.map((item) =>
 
 <div class:list={["site-nav", { "site-nav-landing": landing }]}
     data-swup-persist={landing || searchPlaceholder ? undefined : "site-navigation"}>
-    {!landing && <a class="site-name secondary-link" href={url("/")} data-home-return><SiteTitle /></a>}
+    {!landing && <a class="site-name secondary-link" href={url("/")}
+        data-home-return data-swup-preload={searchPlaceholder ? undefined : ""}><SiteTitle /></a>}
     <nav aria-label="主要导航">
         {links.map((link) => {
             const href = link.external ? link.url : url(link.url);

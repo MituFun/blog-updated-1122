@@ -1,42 +1,43 @@
-.scrollbar-base.os-scrollbar {
-    @apply transition-all;
-    pointer-events: unset;
-
-    &.os-scrollbar-horizontal {
-        @apply py-1 px-2 h-4;
-        .os-scrollbar-track .os-scrollbar-handle {
-            @apply rounded-full h-1;
-        }
-        &:hover .os-scrollbar-track .os-scrollbar-handle {
-            @apply h-2;
-        }
-    }
-
-    &.os-scrollbar-vertical {
-        @apply px-1 py-1 w-4;
-        .os-scrollbar-track .os-scrollbar-handle {
-            @apply rounded-full w-1;
-        }
-        &:hover .os-scrollbar-track .os-scrollbar-handle {
-            @apply w-2;
-        }
-    }
+.os-theme-paper {
+    --os-size: 12px;
+    --os-padding-perpendicular: 2px;
+    --os-padding-axis: 0px;
+    --os-track-bg: transparent;
+    --os-track-bg-hover: transparent;
+    --os-track-bg-active: transparent;
+    --os-handle-border-radius: 999px;
+    --os-handle-bg: rgb(98 95 85 / 47%);
+    --os-handle-bg-hover: var(--accent);
+    --os-handle-bg-active: var(--accent);
+    --os-handle-min-size: 28px;
+    --os-handle-perpendicular-size: 75%;
+    --os-handle-perpendicular-size-hover: 75%;
+    --os-handle-perpendicular-size-active: 75%;
 }
 
-.os-scrollbar {
-    &.scrollbar-auto {
-        --os-handle-bg: var(--scrollbar-bg);
-        --os-handle-bg-hover: var(--scrollbar-bg-hover);
-        --os-handle-bg-active: var(--scrollbar-bg-active);
-    }
-    &.scrollbar-dark {
-        --os-handle-bg: var(--scrollbar-bg-dark);
-        --os-handle-bg-hover: var(--scrollbar-bg-hover-dark);
-        --os-handle-bg-active: var(--scrollbar-bg-active-dark);
-    }
-    &.scrollbar-light {
-        --os-handle-bg: var(--scrollbar-bg-light);
-        --os-handle-bg-hover: var(--scrollbar-bg-hover-light);
-        --os-handle-bg-active: var(--scrollbar-bg-active-light);
+.scroll-area-frame {
+    position: relative;
+    min-width: 0;
+}
+
+body > .os-theme-paper { z-index: 3; }
+
+body > .os-scrollbar.os-theme-paper.os-scrollbar-vertical {
+    right: env(safe-area-inset-right, 0px);
+    top: max(env(safe-area-inset-top, 0px), var(--page-masthead-height, 0px));
+    bottom: env(safe-area-inset-bottom, 0px);
+    transition-property: opacity, visibility;
+}
+
+body > .os-scrollbar.os-theme-paper.os-scrollbar-horizontal {
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
+}
+
+@media (max-width: 720px) {
+    .reading-aside[data-site-scroll-area],
+    #toc-inner-wrapper[data-site-scroll-area] {
+        overflow: visible;
     }
 }

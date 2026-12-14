@@ -7,6 +7,9 @@ import type {
 } from "./types/config";
 import { LinkPreset } from "./types/config";
 
+// 首页上下翻共用的动画时长，单位为毫秒。
+export const homeTransitionDurationMs = 1600;
+
 export const siteConfig: SiteConfig = {
 	title: "MituFun\'s Blog",
 	subtitle: "MituFun 的博客",

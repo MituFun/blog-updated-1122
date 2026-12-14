@@ -5,6 +5,7 @@ import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
 import SiteTitle from "@components/SiteTitle.astro";
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import Categories from "@components/widget/Categories.astro";
 import Profile from "@components/widget/Profile.astro";
 import Tags from "@components/widget/Tags.astro";
@@ -28,7 +29,12 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
 ---
 
 <Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
-    <slot slot="head" name="head" />
+    <Fragment slot="head">
+        <slot name="head" />
+        {!hasLanding && siteConfig.banner.enable && (
+            <ImageWrapper src={siteConfig.banner.src} preloadOnly />
+        )}
+    </Fragment>
     <div id="site-view" class:list={["site-shell", { "site-shell-error": errorPage }]}>
         <header class:list={["masthead", { "masthead-home": home }]} inert={home}>
             <Navbar searchPlaceholder={home} />
