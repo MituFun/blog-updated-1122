@@ -25,7 +25,7 @@ const instances = new Map<HTMLElement, {
 
 function mountLocalScrollbars() {
 	for (const area of document.querySelectorAll<HTMLElement>(localAreas)) {
-		if (instances.has(area) || area.closest(".returning-reading")) continue;
+		if (instances.has(area)) continue;
 		const ownsTabIndex = !area.hasAttribute("tabindex");
 		const horizontal = area.matches(horizontalAreas);
 		let frame: { wrapper: HTMLElement; content: HTMLElement } | undefined;
@@ -58,12 +58,13 @@ function mountLocalScrollbars() {
 
 function unmountLocalScrollbars() {
 	for (const [area, { scrollbar, ownsTabIndex, frame }] of instances) {
+		if (!area.closest("#reading-view")) continue;
 		scrollbar.destroy();
 		area.removeAttribute("data-site-scroll-area");
 		if (ownsTabIndex) area.removeAttribute("tabindex");
 		if (frame) frame.wrapper.replaceWith(frame.content);
+		instances.delete(area);
 	}
-	instances.clear();
 }
 
 mountLocalScrollbars();

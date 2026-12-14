@@ -9,13 +9,13 @@ interface Props {
 	position?: string;
 	basePath?: string;
 	priority?: boolean;
-	preloadOnly?: boolean;
+	eager?: boolean;
 }
 
-import { getImage, Image } from "astro:assets";
+import { Image } from "astro:assets";
 import { url } from "../../utils/url-utils";
 
-const { id, src, alt, position = "center", basePath = "/", priority = false, preloadOnly = false } = Astro.props;
+const { id, src, alt, position = "center", basePath = "/", priority = false, eager = false } = Astro.props;
 const className = Astro.props.class;
 
 const isLocal = !(
@@ -50,13 +50,9 @@ if (isLocal) {
 const imageClass = "w-full h-full object-cover";
 const imageStyle = `object-position: ${position}`;
 const externalSrc = isPublic ? url(src) : src;
-const preload = preloadOnly && img ? await getImage({ src: img }) : undefined;
 ---
-{preloadOnly ? (
-    <link rel="preload" as="image" href={preload?.src ?? externalSrc} fetchpriority="low" data-home-hero-preload />
-) : (
-    <div id={id} class:list={[className, 'overflow-hidden relative']}>
-        {isLocal && img && <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle} loading={priority ? "eager" : undefined} fetchpriority={priority ? "high" : undefined}/>}
-        {!isLocal && <img src={externalSrc} alt={alt || ""} class={imageClass} style={imageStyle} loading={priority ? "eager" : undefined} fetchpriority={priority ? "high" : undefined}/>}
-    </div>
-)}
+
+<div id={id} class:list={[className, 'overflow-hidden relative']}>
+    {isLocal && img && <Image src={img} alt={alt || ""} class={imageClass} style={imageStyle} loading={priority || eager ? "eager" : undefined} fetchpriority={priority ? "high" : undefined}/>}
+    {!isLocal && <img src={externalSrc} alt={alt || ""} class={imageClass} style={imageStyle} loading={priority || eager ? "eager" : undefined} fetchpriority={priority ? "high" : undefined}/>}
+</div>

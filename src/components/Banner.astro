@@ -2,6 +2,7 @@
 import { siteConfig } from "../config";
 import ImageWrapper from "./misc/ImageWrapper.astro";
 
+const { priority = true } = Astro.props;
 const { banner } = siteConfig;
 ---
 
@@ -12,7 +13,8 @@ const { banner } = siteConfig;
             src={banner.src}
             alt="一位戴着尖帽的少女站在街角，鸟儿从她身旁飞过"
             position={`68% ${banner.position}`}
-            priority
+            {priority}
+            eager
         />
         {banner.credit.enable && (
             <figcaption class="hero-note">

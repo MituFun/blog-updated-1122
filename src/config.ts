@@ -7,8 +7,8 @@ import type {
 } from "./types/config";
 import { LinkPreset } from "./types/config";
 
-// 首页上下翻共用的动画时长，单位为毫秒。
-export const homeTransitionDurationMs = 1600;
+// 点击主页时的上滑动画时长，单位为毫秒。
+export const homeTransitionDurationMs = 800;
 
 export const siteConfig: SiteConfig = {
 	title: "MituFun\'s Blog",

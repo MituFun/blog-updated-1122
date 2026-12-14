@@ -73,23 +73,9 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 import "../scripts/scrollbars";
 
 function showLoadedHero() {
-	const image = document.querySelector<HTMLImageElement>(".hero-frame img");
-	if (image?.complete && image.naturalWidth > 0) image.classList.add("is-loaded");
-}
-
-let preloadedHomeHero: HTMLImageElement | undefined;
-
-function warmHomeHero() {
-	const preload = document.querySelector<HTMLLinkElement>("link[data-home-hero-preload]");
-	if (!preload || preloadedHomeHero?.src === preload.href) return;
-
-	const image = new Image();
-	image.fetchPriority = "low";
-	image.src = preload.href;
-	preloadedHomeHero = image;
-	void image.decode().catch(() => {
-		if (preloadedHomeHero === image) preloadedHomeHero = undefined;
-	});
+	for (const image of document.querySelectorAll<HTMLImageElement>(".hero-frame img")) {
+		if (image.complete && image.naturalWidth > 0) image.classList.add("is-loaded");
+	}
 }
 
 document.addEventListener("load", (event) => {
@@ -99,9 +85,8 @@ document.addEventListener("load", (event) => {
 	}
 }, true);
 showLoadedHero();
-warmHomeHero();
 
-let scrollCue = document.querySelector(".landing-scroll-cue");
+const scrollCue = document.querySelector(".landing-scroll-cue");
 
 function updateScrollCue() {
 	scrollCue?.classList.toggle("is-dismissed", window.scrollY > 0);
@@ -133,8 +118,6 @@ function focusArticle() {
 if (location.hash) focusArticle();
 document.addEventListener("astro:page-load", () => {
 	showLoadedHero();
-	warmHomeHero();
-	scrollCue = document.querySelector(".landing-scroll-cue");
 	updateScrollCue();
 });
 document.addEventListener("swup:content:focus", focusArticle);

@@ -34,7 +34,7 @@ export default defineConfig({
 		}),
 		swup({
 			theme: false,
-			containers: ["#site-view"],
+			containers: ["#reading-view"],
 			animationClass: false,
 			smoothScrolling: false,
 			cache: true,

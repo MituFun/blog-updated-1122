@@ -5,7 +5,6 @@ import BackToTop from "@components/control/BackToTop.astro";
 import Footer from "@components/Footer.astro";
 import Navbar from "@components/Navbar.astro";
 import SiteTitle from "@components/SiteTitle.astro";
-import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import Categories from "@components/widget/Categories.astro";
 import Profile from "@components/widget/Profile.astro";
 import Tags from "@components/widget/Tags.astro";
@@ -24,40 +23,37 @@ interface Props {
 }
 
 const { title, description, lang, setOGTypeArticle, headings = [], home, errorPage } = Astro.props;
-const hasLanding = home || errorPage;
+const page = errorPage ? "error" : home ? "home" : "reading";
 const hasToc = siteConfig.toc.enable && headings.length > 0;
 ---
 
 <Layout title={title} description={description} lang={lang} setOGTypeArticle={setOGTypeArticle}>
     <Fragment slot="head">
         <slot name="head" />
-        {!hasLanding && siteConfig.banner.enable && (
-            <ImageWrapper src={siteConfig.banner.src} preloadOnly />
-        )}
     </Fragment>
-    <div id="site-view" class:list={["site-shell", { "site-shell-error": errorPage }]}>
-        <header class:list={["masthead", { "masthead-home": home }]} inert={home}>
-            <Navbar searchPlaceholder={home} />
+    <div id="site-view" class="site-shell">
+        <header class="masthead masthead-home">
+            <Navbar searchPlaceholder />
         </header>
         <main id="swup-container" tabindex="-1">
-            {hasLanding && (
-                <section class:list={["landing", { "landing-home": home, "landing-no-banner": !siteConfig.banner.enable }]}>
-                    <div class="landing-identity">
-                        {home ? (
-                            <>
-                                <h1 class="landing-title" tabindex="-1"><SiteTitle /></h1>
-                                <p class="landing-subtitle">{siteConfig.subtitle}</p>
-                                <Navbar landing />
-                                <div class="landing-profile-slot"><Profile /></div>
-                            </>
-                        ) : <slot name="error" />}
-                    </div>
-                    <Banner />
-                    {home && <span class="landing-scroll-cue" aria-hidden="true"></span>}
-                </section>
-            )}
-            {!errorPage && (
-                <div class="reading-slot">
+            <section class:list={["landing", "landing-home", { "landing-no-banner": !siteConfig.banner.enable }]}
+                data-pagefind-ignore>
+                <div class="landing-identity">
+                    <h1 class="landing-title" tabindex="-1"><SiteTitle /></h1>
+                    <p class="landing-subtitle">{siteConfig.subtitle}</p>
+                    <Navbar landing />
+                    <div class="landing-profile-slot"><Profile /></div>
+                </div>
+                <Banner priority={page === "home"} />
+                <span class="landing-scroll-cue" aria-hidden="true"></span>
+            </section>
+            <div id="reading-view" class="reading-slot" data-page={page} tabindex="-1">
+                {errorPage ? (
+                    <section class:list={["landing", { "landing-no-banner": !siteConfig.banner.enable }]}>
+                        <div class="landing-identity"><slot name="error" /></div>
+                        <Banner />
+                    </section>
+                ) : (
                     <div class:list={["reading-layout", { "reading-layout-toc": hasToc }]}>
                         <div class="reading-content" id={home ? "posts" : undefined}>
                             <slot />
@@ -67,17 +63,29 @@ const hasToc = siteConfig.toc.enable && headings.length > 0;
                                 <TOC headings={headings} />
                             </nav>
                         )}
-                        <aside class="reading-aside" data-swup-persist={home ? undefined : "reading-sidebar"}>
-                            <div class="reading-profile-slot">{!home && <Profile />}</div>
+                        <aside class="reading-aside" data-swup-persist="reading-sidebar">
+                            <div class="reading-profile-slot"></div>
                             <Categories />
                             <Tags />
                         </aside>
                     </div>
-                </div>
-            )}
+                )}
+            </div>
         </main>
         <Footer />
     </div>
+    <!-- Set the initial reading offset while the document is still being parsed. -->
+    <script is:inline data-swup-ignore-script>
+        const readingView = document.querySelector('#reading-view[data-page="reading"]');
+        if (readingView) {
+            const height = document.querySelector(".masthead").offsetHeight;
+            document.documentElement.style.setProperty("--page-masthead-height", height + "px");
+            const navigation = performance.getEntriesByType("navigation")[0];
+            if (!location.hash && !window.scrollY && navigation?.type !== "back_forward") {
+                window.scrollTo(0, readingView.offsetTop - height);
+            }
+        }
+    </script>
     <BackToTop />
 </Layout>
 

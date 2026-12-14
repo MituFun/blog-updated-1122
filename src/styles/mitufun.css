@@ -94,7 +94,7 @@ button, input { font: inherit; }
 }
 
 .site-shell > :is(main, .site-footer),
-.site-shell-error {
+.site-shell:has(#reading-view[data-page="error"]) {
     width: min(100%, 1312px);
     margin-inline: auto;
 }
@@ -119,9 +119,7 @@ button, input { font: inherit; }
     padding-block-end: max(clamp(40px, 7vh, 76px), calc(50px + var(--scroll-cue-inset)));
 }
 
-.site-shell[data-page-turning] { touch-action: pan-x pinch-zoom; }
-
-:root:has(.landing-home) { overflow-anchor: none; }
+:root:has(#reading-view:not([data-page="error"])) { overflow-anchor: none; }
 
 .landing-no-banner { grid-template-columns: minmax(0, 1fr); }
 
@@ -156,6 +154,15 @@ button, input { font: inherit; }
 }
 
 #posts { scroll-margin-top: 20px; }
+
+.landing-identity-slot { min-width: 0; }
+.landing-identity-fixed {
+    position: fixed;
+    z-index: 5;
+    pointer-events: none;
+}
+.landing-identity-fixed :is(a, button, input, summary) { pointer-events: auto; }
+.landing-home[data-masthead-docked] .landing-identity-fixed { visibility: hidden; }
 
 .landing-identity { min-width: 0; text-align: center; }
 
@@ -220,20 +227,12 @@ button, input { font: inherit; }
 
 /* Masthead, navigation and search */
 .masthead {
+    z-index: 4;
     padding-block-start: var(--masthead-safe-top);
     border-bottom: 1px solid var(--rule);
 }
 
-.site-shell:not(.site-shell-error) > .masthead { z-index: 4; }
-
-.site-shell:not(.site-shell-error) > .masthead:not(.masthead-home) {
-    position: sticky;
-    top: 0;
-    margin-inline: calc(-1 * var(--gutter));
-    background: var(--paper);
-}
-
-.site-shell:not(.site-shell-error) > .masthead > .site-nav {
+.site-shell > .masthead > .site-nav {
     width: min(1312px, calc(100% - 2 * var(--gutter)));
     margin-inline: auto;
 }
@@ -422,24 +421,11 @@ button, input { font: inherit; }
     padding-block: var(--reading-padding);
 }
 
-.landing + .reading-slot > .reading-layout { padding-top: 0; }
+#reading-view[data-page="home"] > .reading-layout { padding-top: 0; }
 
-.reading-slot { position: relative; }
-
-.reading-slot:has(> .returning-reading) > .reading-layout { visibility: hidden; }
-
-.landing-home:not([data-masthead-docked]) + .reading-slot .returning-reading .blog-profile {
-    visibility: hidden;
+#reading-view[data-page="reading"] {
+    min-block-size: calc(100dvh - var(--page-masthead-height, 0px));
 }
-
-.returning-reading {
-    position: absolute;
-    inset: 0;
-    overflow: clip;
-    isolation: isolate;
-    pointer-events: none;
-}
-.returning-reading > :is(.reading-layout, .landing) { position: relative; }
 
 .reading-content, .reading-aside { min-width: 0; }
 .reading-aside, .reading-aside[data-site-scroll-area] {
@@ -677,10 +663,6 @@ button, input { font: inherit; }
     animation: panel-in var(--panel-animation);
 }
 
-.returning-reading .reading-article,
-.reading-article[data-reading-handoff],
-.returning-error .hero-frame img.is-loaded { animation: none; }
-
 .article-header {
     padding-bottom: 15px;
     margin-bottom: 22px;
@@ -858,34 +840,60 @@ button, input { font: inherit; }
 .error-quote p { margin: 0; }
 .error-nav { width: min(100%, 280px); margin-inline: auto; padding-top: 11px; border-top: 1px solid var(--rule); }
 
-.site-shell-error {
+.site-shell:has(#reading-view[data-page="error"]) {
     min-height: 100svh;
     min-height: 100dvh;
 }
 
-.site-shell-error main { display: grid; }
+.site-shell:has(#reading-view[data-page="error"]) main,
+#reading-view[data-page="error"] { display: grid; }
 
-:is(.site-shell-error, .returning-error) .landing {
+.site-shell:has(#reading-view[data-page="error"]) .landing-home { display: none; }
+
+.site-shell:has(#reading-view[data-page="error"]) > .masthead {
+    position: relative;
+    inset: auto;
+    pointer-events: auto;
+    border-color: var(--rule);
+}
+
+.site-shell:has(#reading-view[data-page="error"]) > .masthead::before { display: none; }
+.site-shell:has(#reading-view[data-page="error"]) > .masthead > .site-nav { width: 100%; visibility: visible; }
+
+@media (scripting: none) {
+    .site-shell:has(#reading-view[data-page="reading"]) .landing-home { display: none; }
+
+    .site-shell:has(#reading-view[data-page="reading"]) > .masthead {
+        position: sticky;
+        pointer-events: auto;
+        border-color: var(--rule);
+    }
+
+    .site-shell:has(#reading-view[data-page="reading"]) > .masthead > .site-nav { visibility: visible; }
+    #reading-view[data-page="reading"] { min-block-size: auto; }
+}
+
+#reading-view[data-page="error"] .landing {
     min-height: 0;
     padding-block: clamp(12px, 3dvh, 36px);
 }
 
-:is(.site-shell-error, .returning-error) .hero-frame { max-height: min(60svh, max(100px, calc(100dvh - 200px))); }
-.site-shell-error .site-footer { padding-block: 12px 16px; }
+#reading-view[data-page="error"] .hero-frame { max-height: min(60svh, max(100px, calc(100dvh - 200px))); }
+.site-shell:has(#reading-view[data-page="error"]) .site-footer { padding-block: 12px 16px; }
 
 @media (max-width: 720px) {
-    :is(.site-shell-error, .returning-error) .landing { gap: clamp(12px, 3dvh, 26px); }
-    :is(.site-shell-error, .returning-error) .landing-title { font-size: clamp(42px, 9dvh, 65px); }
-    :is(.site-shell-error, .returning-error) .error-quote { margin-block: 9px 14px; }
-    :is(.site-shell-error, .returning-error) .hero-frame { max-height: max(90px, calc(100dvh - 465px)); }
+    #reading-view[data-page="error"] .landing { gap: clamp(12px, 3dvh, 26px); }
+    #reading-view[data-page="error"] .landing-title { font-size: clamp(42px, 9dvh, 65px); }
+    #reading-view[data-page="error"] .error-quote { margin-block: 9px 14px; }
+    #reading-view[data-page="error"] .hero-frame { max-height: max(90px, calc(100dvh - 465px)); }
 }
 
 @media (max-width: 720px) and (max-height: 700px) {
-    .site-shell-error .site-nav { padding-block: 7px; }
-    .site-shell-error .site-nav nav a { min-height: 30px; }
-    :is(.site-shell-error, .returning-error) .landing { padding-block: 12px; }
-    :is(.site-shell-error, .returning-error) .hero-frame { max-height: max(70px, calc(100dvh - 520px)); }
-    .site-shell-error .site-footer { padding-block: 8px; }
+    .site-shell:has(#reading-view[data-page="error"]) .site-nav { padding-block: 7px; }
+    .site-shell:has(#reading-view[data-page="error"]) .site-nav nav a { min-height: 30px; }
+    #reading-view[data-page="error"] .landing { padding-block: 12px; }
+    #reading-view[data-page="error"] .hero-frame { max-height: max(70px, calc(100dvh - 520px)); }
+    .site-shell:has(#reading-view[data-page="error"]) .site-footer { padding-block: 8px; }
 }
 
 .site-footer {
