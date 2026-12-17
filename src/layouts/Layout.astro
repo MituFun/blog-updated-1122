@@ -66,6 +66,10 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 		        display: grid;
 		    }
 
+		    #page-loading::before {
+		        content: "加载中" / "";
+		    }
+
 		    #page-loading::after {
 		        content: "";
 		        width: 72px;
@@ -110,7 +114,7 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 		<script is:inline defer data-swup-ignore-script src="https://admin.mitufun.top/script.js" data-website-id="7b1ef8eb-df5b-46c1-84e1-3112ac3cffc9"></script>
 	</head>
 	<body>
-		<div id="page-loading" role="status"><span>加载中</span></div>
+		<div id="page-loading" role="status" aria-label="加载中"></div>
 		<slot />
 	</body>
 </html>

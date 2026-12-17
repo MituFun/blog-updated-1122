@@ -36,6 +36,7 @@ export default defineConfig({
 			theme: false,
 			containers: ["#reading-view"],
 			animationClass: false,
+			loadOnIdle: false,
 			smoothScrolling: false,
 			cache: true,
 			preload: true,

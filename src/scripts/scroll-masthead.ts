@@ -325,8 +325,9 @@ function mountMasthead() {
 		if (from === target) return;
 		await new Promise<void>((resolve) => {
 			finishNavigationScroll = resolve;
-			const started = performance.now();
+			let started: number | undefined;
 			const step = (now: number) => {
+				started ??= now;
 				const progress = Math.min(1, (now - started) / homeTransitionDurationMs);
 				window.scrollTo({ top: from + (target - from) * ease(progress), behavior: "instant" });
 				render();
