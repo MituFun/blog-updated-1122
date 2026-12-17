@@ -47,6 +47,83 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 		<meta name="twitter:description" content={description || pageTitle}>
 
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<style is:inline>
+		    /* Keep the loading screen independent of the site's fonts and stylesheets. */
+		    #page-loading {
+		        display: none;
+		        position: fixed;
+		        inset: 0;
+		        z-index: 2147483647;
+		        place-content: center;
+		        justify-items: center;
+		        gap: 16px;
+		        background: #f6f4ee;
+		        color: #272622;
+		        font: 400 24px/1.4 "Songti SC", "Noto Serif CJK SC", SimSun, serif;
+		    }
+
+		    html.page-is-loading #page-loading,
+		    html.page-is-navigating #page-loading {
+		        display: grid;
+		    }
+
+		    #page-loading::after {
+		        content: "";
+		        width: 72px;
+		        height: 1px;
+		        background: linear-gradient(#545b3f, #545b3f) 0 0 / 24px 1px no-repeat #d6d2c6;
+		        animation: page-loading-line 1.4s ease-in-out infinite alternate;
+		    }
+
+		    @keyframes page-loading-line {
+		        to { background-position: 100% 0; }
+		    }
+		</style>
+		<script is:inline data-swup-ignore-script>
+		    (() => {
+		        const root = document.documentElement;
+		        root.classList.add('page-is-loading');
+		        const finish = () => root.classList.remove('page-is-loading');
+		        // A stalled resource must not keep the page covered indefinitely.
+		        const fallback = setTimeout(finish, 12000);
+		        window.addEventListener('load', async () => {
+		            await document.fonts?.ready;
+		            clearTimeout(fallback);
+		            finish();
+		        }, { once: true });
+		    })();
+
+		    (() => {
+		        const root = document.documentElement;
+		        let activeVisit;
+		        let revealTimer;
+		        let fallback;
+
+		        function finish(visit) {
+		            if (!visit || visit !== activeVisit) return;
+		            clearTimeout(revealTimer);
+		            clearTimeout(fallback);
+		            root.classList.remove('page-is-navigating');
+		            activeVisit = undefined;
+		        }
+
+		        document.addEventListener('swup:visit:start', ({ detail: { visit } }) => {
+		            finish(activeVisit);
+		            activeVisit = visit;
+		            // Fast cached visits do not need to flash a loading screen.
+		            revealTimer = setTimeout(() => root.classList.add('page-is-navigating'), 180);
+		            fallback = setTimeout(() => finish(visit), 12000);
+		        });
+
+		        document.addEventListener('swup:visit:end', async ({ detail: { visit } }) => {
+		            const hero = document.querySelector('.hero-frame img[fetchpriority="high"]');
+		            await hero?.decode().catch(() => {});
+		            finish(visit);
+		        });
+
+		        document.addEventListener('swup:visit:abort', ({ detail: { visit } }) => finish(visit));
+		    })();
+		</script>
 		<meta name="theme-color" content="#f6f4ee" />
 		<meta name="generator" content={Astro.generator} />
 		{favicons.map(favicon => (
@@ -65,6 +142,7 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 		<script is:inline defer data-swup-ignore-script src="https://admin.mitufun.top/script.js" data-website-id="7b1ef8eb-df5b-46c1-84e1-3112ac3cffc9"></script>
 	</head>
 	<body>
+		<div id="page-loading" role="status"><span>加载中</span></div>
 		<slot />
 	</body>
 </html>
