@@ -311,36 +311,39 @@ function mountMasthead() {
 		setScrollPadding(masthead);
 	});
 
-	let homeFrame = 0;
-	let finishHomeScroll: (() => void) | undefined;
-	function stopHomeScroll() {
-		cancelAnimationFrame(homeFrame);
-		homeFrame = 0;
-		finishHomeScroll?.();
-		finishHomeScroll = undefined;
+	let navigationFrame = 0;
+	let finishNavigationScroll: (() => void) | undefined;
+	function stopNavigationScroll() {
+		cancelAnimationFrame(navigationFrame);
+		navigationFrame = 0;
+		finishNavigationScroll?.();
+		finishNavigationScroll = undefined;
 	}
-	async function scrollHome() {
-		stopHomeScroll();
+	async function animateScrollTo(target: number) {
+		stopNavigationScroll();
 		const from = window.scrollY;
-		if (!from) return;
+		if (from === target) return;
 		await new Promise<void>((resolve) => {
-			finishHomeScroll = resolve;
+			finishNavigationScroll = resolve;
 			const started = performance.now();
 			const step = (now: number) => {
 				const progress = Math.min(1, (now - started) / homeTransitionDurationMs);
-				window.scrollTo({ top: from * (1 - ease(progress)), behavior: "instant" });
+				window.scrollTo({ top: from + (target - from) * ease(progress), behavior: "instant" });
 				render();
-				if (progress < 1) homeFrame = requestAnimationFrame(step);
-				else stopHomeScroll();
+				if (progress < 1) navigationFrame = requestAnimationFrame(step);
+				else stopNavigationScroll();
 			};
-			homeFrame = requestAnimationFrame(step);
+			navigationFrame = requestAnimationFrame(step);
 		});
 	}
-	window.addEventListener("wheel", stopHomeScroll, { passive: true });
-	window.addEventListener("touchstart", stopHomeScroll, { passive: true });
+	window.addEventListener("wheel", stopNavigationScroll, { passive: true });
+	window.addEventListener("touchstart", stopNavigationScroll, { passive: true });
 	window.addEventListener("keydown", (event) => {
-		if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) stopHomeScroll();
+		if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) stopNavigationScroll();
 	});
+
+	const readingTop = (view: HTMLElement) =>
+		view.getBoundingClientRect().top + window.scrollY - masthead.offsetHeight;
 
 	let transitionsSwup: typeof window.swup;
 	const setReadingScrollTarget = () => {
@@ -348,22 +351,26 @@ function mountMasthead() {
 		if (!swup || swup === transitionsSwup) return;
 		transitionsSwup = swup;
 		document.removeEventListener("click", setReadingScrollTarget, true);
-		swup.hooks.on("visit:start", stopHomeScroll);
-		swup.hooks.on("visit:abort", stopHomeScroll);
+		swup.hooks.on("visit:start", stopNavigationScroll);
+		swup.hooks.on("visit:abort", stopNavigationScroll);
 		swup.hooks.before("content:replace", async (visit) => {
 			const destination = new URL(visit.to.url, location.origin);
-			if (!visit.history.popstate && !visit.to.hash && pathsEqual(destination.pathname, url("/"))) {
-				await scrollHome();
+			if (visit.history.popstate || visit.to.hash) return;
+			if (pathsEqual(destination.pathname, url("/"))) {
+				await animateScrollTo(0);
+			} else if (readingView?.dataset.page === "home" &&
+				["/archive/", "/about/"].some((path) => pathsEqual(destination.pathname, url(path)))) {
+				const top = readingTop(readingView);
+				if (window.scrollY < top) await animateScrollTo(top);
 			}
 		});
 		swup.hooks.replace("link:self", (visit, args, original) => {
-			if (readingView?.dataset.page === "home") scrollHome();
+			if (readingView?.dataset.page === "home") animateScrollTo(0);
 			else return original?.(visit, args);
 		});
 		swup.hooks.replace("scroll:top", (visit, args, original) => {
 			if (readingView?.dataset.page !== "reading") return original?.(visit, args) ?? false;
-			const top = readingView.getBoundingClientRect().top + window.scrollY - masthead.offsetHeight;
-			window.scrollTo({ top, left: 0, behavior: "instant" });
+			window.scrollTo({ top: readingTop(readingView), left: 0, behavior: "instant" });
 			return true;
 		});
 	};
