@@ -62,8 +62,7 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 		        font: 400 24px/1.4 "Songti SC", "Noto Serif CJK SC", SimSun, serif;
 		    }
 
-		    html.page-is-loading #page-loading,
-		    html.page-is-navigating #page-loading {
+		    html.page-is-loading #page-loading {
 		        display: grid;
 		    }
 
@@ -91,37 +90,6 @@ const favicons = siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFav
 		            clearTimeout(fallback);
 		            finish();
 		        }, { once: true });
-		    })();
-
-		    (() => {
-		        const root = document.documentElement;
-		        let activeVisit;
-		        let revealTimer;
-		        let fallback;
-
-		        function finish(visit) {
-		            if (!visit || visit !== activeVisit) return;
-		            clearTimeout(revealTimer);
-		            clearTimeout(fallback);
-		            root.classList.remove('page-is-navigating');
-		            activeVisit = undefined;
-		        }
-
-		        document.addEventListener('swup:visit:start', ({ detail: { visit } }) => {
-		            finish(activeVisit);
-		            activeVisit = visit;
-		            // Fast cached visits do not need to flash a loading screen.
-		            revealTimer = setTimeout(() => root.classList.add('page-is-navigating'), 180);
-		            fallback = setTimeout(() => finish(visit), 12000);
-		        });
-
-		        document.addEventListener('swup:visit:end', async ({ detail: { visit } }) => {
-		            const hero = document.querySelector('.hero-frame img[fetchpriority="high"]');
-		            await hero?.decode().catch(() => {});
-		            finish(visit);
-		        });
-
-		        document.addEventListener('swup:visit:abort', ({ detail: { visit } }) => finish(visit));
 		    })();
 		</script>
 		<meta name="theme-color" content="#f6f4ee" />

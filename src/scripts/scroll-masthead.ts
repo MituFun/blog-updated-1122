@@ -1,5 +1,5 @@
 import { homeTransitionDurationMs } from "../config";
-import { pathsEqual } from "../utils/url-utils";
+import { pathsEqual, url } from "../utils/url-utils";
 
 interface Pair {
 	from: HTMLElement;
@@ -312,22 +312,29 @@ function mountMasthead() {
 	});
 
 	let homeFrame = 0;
+	let finishHomeScroll: (() => void) | undefined;
 	function stopHomeScroll() {
 		cancelAnimationFrame(homeFrame);
 		homeFrame = 0;
+		finishHomeScroll?.();
+		finishHomeScroll = undefined;
 	}
-	function scrollHome() {
+	async function scrollHome() {
 		stopHomeScroll();
 		const from = window.scrollY;
 		if (!from) return;
-		const started = performance.now();
-		const step = (now: number) => {
-			const progress = Math.min(1, (now - started) / homeTransitionDurationMs);
-			window.scrollTo({ top: from * (1 - ease(progress)), behavior: "instant" });
-			render();
-			homeFrame = progress < 1 ? requestAnimationFrame(step) : 0;
-		};
-		homeFrame = requestAnimationFrame(step);
+		await new Promise<void>((resolve) => {
+			finishHomeScroll = resolve;
+			const started = performance.now();
+			const step = (now: number) => {
+				const progress = Math.min(1, (now - started) / homeTransitionDurationMs);
+				window.scrollTo({ top: from * (1 - ease(progress)), behavior: "instant" });
+				render();
+				if (progress < 1) homeFrame = requestAnimationFrame(step);
+				else stopHomeScroll();
+			};
+			homeFrame = requestAnimationFrame(step);
+		});
 	}
 	window.addEventListener("wheel", stopHomeScroll, { passive: true });
 	window.addEventListener("touchstart", stopHomeScroll, { passive: true });
@@ -342,15 +349,18 @@ function mountMasthead() {
 		transitionsSwup = swup;
 		document.removeEventListener("click", setReadingScrollTarget, true);
 		swup.hooks.on("visit:start", stopHomeScroll);
+		swup.hooks.on("visit:abort", stopHomeScroll);
+		swup.hooks.before("content:replace", async (visit) => {
+			const destination = new URL(visit.to.url, location.origin);
+			if (!visit.history.popstate && !visit.to.hash && pathsEqual(destination.pathname, url("/"))) {
+				await scrollHome();
+			}
+		});
 		swup.hooks.replace("link:self", (visit, args, original) => {
 			if (readingView?.dataset.page === "home") scrollHome();
 			else return original?.(visit, args);
 		});
 		swup.hooks.replace("scroll:top", (visit, args, original) => {
-			if (readingView?.dataset.page === "home" && !visit.history.popstate) {
-				scrollHome();
-				return true;
-			}
 			if (readingView?.dataset.page !== "reading") return original?.(visit, args) ?? false;
 			const top = readingView.getBoundingClientRect().top + window.scrollY - masthead.offsetHeight;
 			window.scrollTo({ top, left: 0, behavior: "instant" });
